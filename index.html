@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthTrack Pro - Patient Monitoring Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --secondary: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .sidebar {
+            transition: all 0.3s ease;
+        }
+        
+        .vital-card {
+            transition: transform 0.2s ease;
+        }
+        
+        .vital-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .chart-container {
+            height: 300px;
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <div class="sidebar bg-white w-64 border-r border-gray-200 flex flex-col fixed h-full z-10">
+            <div class="p-4 border-b border-gray-200">
+                <div class="flex items-center space-x-3">
+                    <img src="https://placehold.co/40" alt="HealthTrack Pro logo: Blue medical cross with heartbeat line graphic" width="40" height="40" class="rounded-full bg-blue-100 p-1">
+                    <h1 class="text-xl font-bold text-gray-800">HealthTrack Pro</h1>
+                </div>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto py-4">
+                <nav>
+                    <div class="px-4 mb-6">
+                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Main</p>
+                        <ul class="mt-2">
+                            <li>
+                                <a href="#" class="flex items-center px-2 py-2 text-sm font-medium rounded-md bg-blue-50 text-blue-700">
+                                    <i class="fas fa-tachometer-alt mr-3 text-blue-600"></i>
+                                    Dashboard
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#" class="flex items-center px-2 py-2 text-sm font-medium rounded-md text-gray-600 hover:bg-gray-100">
+                                    <i class="fas fa-user-injured mr-3 text-gray-500"></i>
+                                    Patients
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#" class="flex items-center px-2 py-2 text-sm font-medium rounded-md text-gray-600 hover:bg-gray-100">
+                                    <i class="fas fa-heartbeat mr-3 text-gray-500"></i>
+                                    Vitals
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#" class="flex items-center px-2 py-2 text-sm font-medium rounded-md text-gray-600 hover:bg-gray-100">
+                                    <i class="fas fa-chart-line mr-3 text-gray-500"></i>
+                                    Analytics
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div class="px-4 mb-6">
+                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Admin</p>
+                        <ul class="mt-2">
+                            <li>
+                                <a href="#" class="flex items-center px-2 py-2 text-sm font-medium rounded-md text-gray-600 hover:bg-gray-100">
+                                    <i class="fas fa-user-md mr-3 text-gray-500"></i>
+                                    Staff Management
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#" class="flex items-center px-2 py-2 text-sm font-medium rounded-md text-gray-600 hover:bg-gray-100">
+                                    <i class="fas fa-cog mr-3 text-gray-500"></i>
+                                    Settings
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </nav>
+            </div>
+            
+            <div class="p-4 border-t border-gray-200">
+                <div class="flex items-center space-x-3">
+                    <img src="https://placehold.co/40" alt="User profile picture: Professional headshot of a doctor in white coat" width="40" height="40" class="rounded-full">
+                    <div>
+                        <p class="text-sm font-medium text-gray-800">Dr. Sarah Johnson</p>
+                        <p class="text-xs text-gray-500">Cardiologist</p>
+                    </div>
+                </div>
+                <button class="mt-3 w-full flex items-center justify-center px-3 py-2 bg-gray-100 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-200">
+                    <i class="fas fa-sign-out-alt mr-2"></i> Sign Out
+                </button>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col overflow-hidden ml-0 md:ml-64">
+            <!-- Mobile Header -->
+            <header class="bg-white border-b border-gray-200 flex md:hidden items-center p-4 z-10">
+                <button id="menu-toggle" class="mr-3 text-gray-600">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <h1 class="text-lg font-bold text-gray-800">Dashboard</h1>
+            </header>
+            
+            <!-- Desktop Header -->
+            <header class="bg-white border-b border-gray-200 hidden md:flex items-center justify-between p-4">
+                <h1 class="text-xl font-bold text-gray-800">Patient Health Dashboard</h1>
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fas fa-search text-gray-400"></i>
+                        </div>
+                        <input type="text" class="pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Search...">
+                    </div>
+                    <button class="p-2 text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-bell"></i>
+                    </button>
+                </div>
+            </header>
+            
+            <main class="flex-1 overflow-y-auto p-4 bg-gray-50">
+                <!-- Patient Overview -->
+                <div class="bg-white rounded-lg shadow p-6 mb-6">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-800">Patient Overview</h2>
+                            <p class="text-gray-600">Monitor and manage patient health data</p>
+                        </div>
+                        <div class="mt-4 md:mt-0 flex space-x-3">
+                            <select class="bg-gray-100 border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option>All Patients</option>
+                                <option>Critical</option>
+                                <option>Stable</option>
+                            </select>
+                            <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium flex items-center">
+                                <i class="fas fa-plus mr-2"></i> Add New Patient
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                        <!-- Vital Statistics Cards -->
+                        <div class="vital-card bg-white border border-blue-100 rounded-lg p-4 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-500">Total Patients</p>
+                                    <h3 class="text-2xl font-bold text-gray-800">24</h3>
+                                </div>
+                                <div class="bg-blue-100 p-3 rounded-full">
+                                    <i class="fas fa-users text-blue-600"></i>
+                                </div>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2"><span class="text-green-500">+2.5%</span> from last month</p>
+                        </div>
+                        
+                        <div class="vital-card bg-white border border-green-100 rounded-lg p-4 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-500">Stable Patients</p>
+                                    <h3 class="text-2xl font-bold text-gray-800">18</h3>
+                                </div>
+                                <div class="bg-green-100 p-3 rounded-full">
+                                    <i class="fas fa-heart text-green-600"></i>
+                                </div>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2"><span class="text-green-500">+1.2%</span> from last week</p>
+                        </div>
+                        
+                        <div class="vital-card bg-white border border-yellow-100 rounded-lg p-4 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-500">High Risk</p>
+                                    <h3 class="text-2xl font-bold text-gray-800">4</h3>
+                                </div>
+                                <div class="bg-yellow-100 p-3 rounded-full">
+                                    <i class="fas fa-exclamation-triangle text-yellow-600"></i>
+                                </div>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2"><span class="text-red-500">+2</span> new cases</p>
+                        </div>
+                        
+                        <div class="vital-card bg-white border border-red-100 rounded-lg p-4 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-500">Critical</p>
+                                    <h3 class="text-2xl font-bold text-gray-800">2</h3>
+                                </div>
+                                <div class="bg-red-100 p-3 rounded-full">
+                                    <i class="fas fa-ambulance text-red-600"></i>
+                                </div>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2">Needs immediate attention</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                    <!-- Patient List -->
+                    <div class="bg-white rounded-lg shadow p-6 lg:col-span-1">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-gray-800">Recent Patients</h3>
+                            <a href="#" class="text-sm text-blue-600 hover:underline">View All</a>
+                        </div>
+                        
+                        <div class="space-y-4">
+                            <!-- Patient Card -->
+                            <div class="flex items-center space-x-4 p-3 hover:bg-gray-50 rounded-lg cursor-pointer">
+                                <img src="https://placehold.co/40" alt="Patient profile picture: 65-year-old male with gray hair and glasses" width="40" height="40" class="rounded-full">
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-medium text-gray-900 truncate">Robert Johnson</p>
+                                    <p class="text-xs text-gray-500 truncate">65 years, Hypertension</p>
+                                </div>
+                                <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">Stable</span>
+                            </div>
+                            
+                            <div class="flex items-center space-x-4 p-3 hover:bg-gray-50 rounded-lg cursor-pointer">
+                                <img src="https://placehold.co/40" alt="Patient profile picture: 42-year-old female with diabetes" width="40" height="40" class="rounded-full">
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-medium text-gray-900 truncate">Maria Garcia</p>
+                                    <p class="text-xs text-gray-500 truncate">42 years, Diabetes</p>
+                                </div>
+                                <span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full">At Risk</span>
+                            </div>
+                            
+                            <div class="flex items-center space-x-4 p-3 hover:bg-gray-50 rounded-lg cursor-pointer">
+                                <img src="https://placehold.co/40" alt="Patient profile picture: 78-year-old male with heart condition" width="40" height="40" class="rounded-full">
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-medium text-gray-900 truncate">James Wilson</p>
+                                    <p class="text-xs text-gray-500 truncate">78 years, Heart Disease</p>
+                                </div>
+                                <span class="bg-red-100 text-red-800 text-xs px-2 py-1 rounded-full">Critical</span>
+                            </div>
+                            
+                            <div class="flex items-center space-x-4 p-3 hover:bg-gray-50 rounded-lg cursor-pointer">
+                                <img src="https://placehold.co/40" alt="Patient profile picture: 35-year-old male with respiratory issues" width="40" height="40" class="rounded-full">
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-medium text-gray-900 truncate">David Kim</p>
+                                    <p class="text-xs text-gray-500 truncate">35 years, Asthma</p>
+                                </div>
+                                <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">Stable</span>
+                            </div>
+                            
+                            <div class="flex items-center space-x-4 p-3 hover:bg-gray-50 rounded-lg cursor-pointer">
+                                <img src="https://placehold.co/40" alt="Patient profile picture: 52-year-old female with high cholesterol" width="40" height="40" class="rounded-full">
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-medium text-gray-900 truncate">Lisa Wong</p>
+                                    <p class="text-xs text-gray-500 truncate">52 years, High Cholesterol</p>
+                                </div>
+                                <span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full">At Risk</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Vital Signs Overview -->
+                    <div class="bg-white rounded-lg shadow p-6 lg:col-span-2">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-lg font-semibold text-gray-800">Vital Signs Overview</h3>
+                            <div class="flex space-x-2">
+                                <select class="bg-gray-100 border border-gray-300 rounded-md px-3 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option>Last 7 days</option>
+                                    <option>Last 30 days</option>
+                                    <option>Last 6 months</option>
+                                </select>
+                                <button class="bg-white border border-gray-300 rounded-md px-3 py-1 text-sm hover:bg-gray-50">
+                                    <i class="fas fa-download mr-1"></i> Export
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Heart Rate Chart -->
+                            <div class="chart-container bg-gray-50 p-4 rounded-lg">
+                                <h4 class="text-sm font-medium text-gray-700 mb-2 flex items-center">
+                                    <span class="w-2 h-2 bg-red-500 rounded-full mr-2"></span>
+                                    Heart Rate
+                                </h4>
+                                <canvas id="heartRateChart"></canvas>
+                            </div>
+                            
+                            <!-- Blood Pressure Chart -->
+                            <div class="chart-container bg-gray-50 p-4 rounded-lg">
+                                <h4 class="text-sm font-medium text-gray-700 mb-2 flex items-center">
+                                    <span class="w-2 h-2 bg-blue-500 rounded-full mr-2"></span>
+                                    Blood Pressure
+                                </h4>
+                                <canvas id="bloodPressureChart"></canvas>
+                            </div>
+                            
+                            <!-- Oxygen Chart -->
+                            <div class="chart-container bg-gray-50 p-4 rounded-lg">
+                                <h4 class="text-sm font-medium text-gray-700 mb-2 flex items-center">
+                                    <span class="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
+                                    Oxygen Saturation
+                                </h4>
+                                <canvas id="oxygenChart"></canvas>
+                            </div>
+                            
+                            <!-- Temperature Chart -->
+                            <div class="chart-container bg-gray-50 p-4 rounded-lg">
+                                <h4 class="text-sm font-medium text-gray-700 mb-2 flex items-center">
+                                    <span class="w-2 h-2 bg-purple-500 rounded-full mr-2"></span>
+                                    Temperature
+                                </h4>
+                                <canvas id="temperatureChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Patient Details Section -->
+                <div class="bg-white rounded-lg shadow p-6 mb-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-semibold text-gray-800">Patient Details</h3>
+                        <div class="flex space-x-2">
+                            <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium flex items-center">
+                                <i class="fas fa-plus mr-2"></i> Add Vitals
+                            </button>
+                            <button class="bg-white border border-gray-300 rounded-md px-4 py-2 text-sm font-medium hover:bg-gray-50 flex items-center">
+                                <i class="fas fa-pencil-alt mr-2"></i> Edit
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Patient Info -->
+                        <div class="bg-blue-50 p-4 rounded-lg">
+                            <div class="flex items-center space-x-4 mb-4">
+                                <img src="https://placehold.co/80" alt="Detailed patient profile picture: Robert Johnson, 65-year-old male patient" width="80" height="80" class="rounded-full border-2 border-blue-200">
+                                <div>
+                                    <h4 class="font-bold text-lg text-gray-800">Robert Johnson</h4>
+                                    <p class="text-gray-600">65 years, Male</p>
+                                    <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">Stable</span>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-3 text-sm">
+                                <div>
+                                    <p class="text-gray-500">Patient ID</p>
+                                    <p class="font-medium">#PT-10025</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-500">Blood Type</p>
+                                    <p class="font-medium">A+</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-500">Height</p>
+                                    <p class="font-medium">175 cm</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-500">Weight</p>
+                                    <p class="font-medium">82 kg</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-500">Last Visit</p>
+                                    <p class="font-medium">June 15, 2023</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-500">Next Appointment</p>
+                                    <p class="font-medium">August 02, 2023</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Medical History -->
+                        <div class="md:col-span-2">
+                            <h4 class="text-base font-semibold text-gray-800 mb-3">Medical History</h4>
+                            <div class="bg-gray-50 p-4 rounded-lg mb-4">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h5 class="font-medium text-gray-800">Conditions</h5>
+                                    <button class="text-xs text-blue-600 hover:underline">View All</button>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">Hypertension</span>
+                                    <span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded">High Cholesterol</span>
+                                    <span class="bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded">Arthritis</span>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-gray-50 p-4 rounded-lg mb-4">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h5 class="font-medium text-gray-800">Medications</h5>
+                                    <button class="text-xs text-blue-600 hover:underline">View All</button>
+                                </div>
+                                <div class="space-y-2">
+                                    <div class="flex items-center text-sm">
+                                        <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center mr-2">
+                                            <i class="fas fa-pills text-blue-600"></i>
+                                        </div>
+                                        <div>
+                                            <p class="font-medium">Lisinopril</p>
+                                            <p class="text-xs text-gray-500">10mg, 1x daily</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center text-sm">
+                                        <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center mr-2">
+                                            <i class="fas fa-pills text-green-600"></i>
+                                        </div>
+                                        <div>
+                                            <p class="font-medium">Atorvastatin</p>
+                                            <p class="text-xs text-gray-500">40mg, 1x nightly</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h5 class="font-medium text-gray-800">Allergies</h5>
+                                    <button class="text-xs text-blue-600 hover:underline">Add New</button>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="bg-red-100 text-red-800 text-xs px-2 py-1 rounded">Penicillin</span>
+                                    <span class="bg-red-100 text-red-800 text-xs px-2 py-1 rounded">Sulfa Drugs</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Recent Vitals -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-semibold text-gray-800">Recent Vital Readings</h3>
+                        <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium flex items-center">
+                            <i class="fas fa-plus mr-2"></i> New Reading
+                        </button>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date & Time</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Heart Rate</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Blood Pressure</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Oxygen (%)</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Temp (°C)</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">June 15, 2023, 09:30 AM</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">72 bpm</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">128/82 mmHg</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">98%</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">36.7</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Normal</span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">June 10, 2023, 02:15 PM</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">78 bpm</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">135/88 mmHg</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">97%</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">36.9</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Normal</span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">June 05, 2023, 10:45 AM</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">85 bpm</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">142/90 mmHg</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">96%</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">37.1</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">Elevated</span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">May 28, 2023, 04:20 PM</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">92 bpm</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">150/95 mmHg</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">95%</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">37.3</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 py-1 text-xs rounded-full bg-red-100 text-red-800">High</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    
+   <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Toggle mobile menu
+        const menuToggle = document.getElementById('menu-toggle');
+        const sidebar = document.querySelector('.sidebar');
+        if (menuToggle && sidebar) {
+            menuToggle.addEventListener('click', () => {
+                sidebar.classList.toggle('active');
+            });
+        }
+
+        // Common labels for all charts
+        const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+        // Chart config factory
+        function createLineChart(ctxId, label, data, borderColor, backgroundColor, yMin = null, yMax = null) {
+            const ctx = document.getElementById(ctxId)?.getContext('2d');
+            if (!ctx) return;
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: label,
+                        data: data,
+                        borderColor: borderColor,
+                        backgroundColor: backgroundColor,
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ...(yMin !== null && { min: yMin }),
+                            ...(yMax !== null && { max: yMax })
+                        }
+                    }
+                }
+            });
+        }
+
+        // Heart Rate Chart
+        createLineChart(
+            'heartRateChart',
+            'Heart Rate (bpm)',
+            [72, 75, 73, 70, 68, 71, 72],
+            '#ef4444',
+            'rgba(239, 68, 68, 0.1)',
+            60,
+            100
+        );
+
+        // Blood Pressure Chart
+        const bloodPressureCtx = document.getElementById('bloodPressureChart')?.getContext('2d');
+        if (bloodPressureCtx) {
+            new Chart(bloodPressureCtx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Systolic',
+                            data: [128, 130, 131, 129, 128, 127, 130],
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: 'Diastolic',
+                            data: [82, 85, 83, 80, 82, 81, 84],
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        // Oxygen Saturation Chart
+        createLineChart(
+            'oxygenChart',
+            'Oxygen Saturation (%)',
+            [98, 97, 98, 99, 97, 96, 98],
+            '#10b981',
+            'rgba(16, 185, 129, 0.1)',
+            90,
+            100
+        );
+
+        // Temperature Chart
+        createLineChart(
+            'temperatureChart',
+            'Temperature (°C)',
+            [36.7, 36.8, 36.6, 36.9, 36.8, 36.7, 36.9],
+            '#8b5cf6',
+            'rgba(139, 92, 246, 0.1)',
+            36,
+            38
+        );
+    });
+</script>
+
+</body>
+</html>
